@@ -22,8 +22,10 @@ Weather station node support (node firmware: `OHS_2-STM32_node_weather`):
   `w` wind speed (m/s), `d` wind direction (°, whole numbers), `r` rain total
   (mm, `total_increasing`), `k` rain 24h and `l` rain 72h (mm, rolling totals
   calculated on the node), `g` signal strength (dBm, `signal_strength`).
-- **Rain reset button**: function `z`, type `I`. Press it in Home Assistant to
-  reset the station's rain counter; the node writes the reset to the station.
+- **Rain reset control**: the gateway publishes a "Rain reset" button in Home
+  Assistant (function `z`, type `I`). A press is sent to the weather node, which
+  writes the reset to the station's rain counter. The gateway only relays the
+  command; the reset itself is done by the node firmware (`OHS_2-STM32_node_weather`).
 - **Whole-number display** for illuminance and wind direction in Home Assistant.
 - **Text sensor** (`x`, from `T` packets) is kept for nodes that send status text.
 - **Node settings persist**: when a node re-registers (after a reboot or a

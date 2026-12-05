@@ -282,42 +282,11 @@ static void handleMqttPubSensor(mqttPubEvent_t *inMsg, char *topic,
 
     case functionHAD: {
       *retain = 1;
-      // Rain reset button (type 'I', function 'z'): HA button, press sends 1.
-      // Command goes to OHS/set/sensor/<addr>/value (handled by MqttSubThread).
-      if ((node[inMsg->number].type == 'I') && (node[inMsg->number].function == 'z')) {
-        char addr = (node[inMsg->number].address < RADIO_UNIT_OFFSET) ? 'W' : 'R';
-        uint8_t addrNum = (node[inMsg->number].address < RADIO_UNIT_OFFSET) ?
-            node[inMsg->number].address : (node[inMsg->number].address - RADIO_UNIT_OFFSET);
-        // topic: homeassistant/button/{UID}-W|R{addr}:I:z:{number}/config
-        chsnprintf(topic, topicSize, "%sbutton/%s-%c%u%c%c%u/%s",
-            MQTT_HAD_MAIN_TOPIC, mqttHadUid, addr, addrNum,
-            node[inMsg->number].type, node[inMsg->number].function,
-            node[inMsg->number].number, MQTT_HAD_CONFIG_TOPIC);
-
-        if (inMsg->extra) {
-          chsnprintf(payload, payloadSize,
-              "{\"name\":\"%s\","
-                "\"uniq_id\":\"%s-%c%u%c%c%u\","
-                "\"command_topic\":\"%s%s%s/%c:%u:%c:%c:%u/%s\","
-                "\"payload_press\":\"1\","
-                "\"dev\":{\"ids\":\"%s\"}"
-              "}",
-              node[inMsg->number].name,
-              mqttHadUid, addr, addrNum,
-              node[inMsg->number].type, node[inMsg->number].function, node[inMsg->number].number,
-              MQTT_MAIN_TOPIC, MQTT_SET_TOPIC, TEXT_sensor, addr, addrNum,
-              node[inMsg->number].type, node[inMsg->number].function, node[inMsg->number].number, TEXT_value,
-              mqttHadUid);
-        } else {
-          chsnprintf(payload, payloadSize, ""); // Empty to remove
-        }
-        break;
-      }
-
-      // Output valve (type 'I', function 'v'): HA switch.
+      // Output (type 'I', any function): HA switch named by the node.
+      // The gateway only passes commands on; the node reports the state.
       // Command goes to OHS/set/sensor/<addr>/value (handled by MqttSubThread),
       // state comes from OHS/sensor/<addr>/value.
-      if ((node[inMsg->number].type == 'I') && (node[inMsg->number].function == 'v')) {
+      if (node[inMsg->number].type == 'I') {
         char addr = (node[inMsg->number].address < RADIO_UNIT_OFFSET) ? 'W' : 'R';
         uint8_t addrNum = (node[inMsg->number].address < RADIO_UNIT_OFFSET) ?
             node[inMsg->number].address : (node[inMsg->number].address - RADIO_UNIT_OFFSET);
@@ -329,15 +298,15 @@ static void handleMqttPubSensor(mqttPubEvent_t *inMsg, char *topic,
 
         if (inMsg->extra) {
           chsnprintf(payload, payloadSize,
-              "{\"name\":\"%s: %s\","
+              "{\"name\":\"%s\","
                 "\"uniq_id\":\"%s-%c%u%c%c%u\","
                 "\"command_topic\":\"%s%s%s/%c:%u:%c:%c:%u/%s\","
                 "\"payload_on\":\"1\",\"payload_off\":\"0\","
                 "\"state_topic\":\"%s%s/%c:%u:%c:%c:%u/%s\","
-                "\"value_template\":\"{{ 'ON' if value | float(0) > 0.5 else 'OFF' }}\","
+                "\"value_template\":\"{{ '1' if value | float(0) > 0.5 else '0' }}\","
                 "\"dev\":{\"ids\":\"%s\"}"
               "}",
-              TEXT_Valve, node[inMsg->number].name,
+              node[inMsg->number].name,
               mqttHadUid, addr, addrNum,
               node[inMsg->number].type, node[inMsg->number].function, node[inMsg->number].number,
               MQTT_MAIN_TOPIC, MQTT_SET_TOPIC, TEXT_sensor, addr, addrNum,

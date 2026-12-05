@@ -145,6 +145,21 @@ static THD_FUNCTION(RadioThread, arg) {
             }
           }
           break;
+        case 'O': // Output state reported by the node: 'O', function, number, float
+          if (rfm69Data.length >= 7) {
+            uint8_t outIndex = getNodeIndex(rfm69Data.senderId + RADIO_UNIT_OFFSET, 'I',
+                                            (char)rfm69Data.data[1], rfm69Data.data[2]);
+            if (outIndex != DUMMY_NO_VALUE) {
+              floatConv.byte[0] = rfm69Data.data[3]; floatConv.byte[1] = rfm69Data.data[4];
+              floatConv.byte[2] = rfm69Data.data[5]; floatConv.byte[3] = rfm69Data.data[6];
+              node[outIndex].value  = floatConv.val;
+              node[outIndex].lastOK = getTimeUnixSec();
+              if (GET_NODE_MQTT(node[outIndex].setting)) {
+                pushToMqtt(typeSensor, outIndex, functionValue);
+              }
+            }
+          }
+          break;
         case 'Z': // Zone
           index = 1; // Skip 'Z'
           DBG_RADIO("Zone");

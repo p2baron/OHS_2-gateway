@@ -785,7 +785,7 @@ const char *getNodeFunctionString(const char function) {
     case 'o': return TEXT_Power_factor;
     case 'v': return TEXT_Valve;
     case 'x': return TEXT_Text;
-    case 'z': return TEXT_Rain_reset;
+    case 'y': return TEXT_Output;
     case 'k': return TEXT_Rain_24h;
     case 'l': return TEXT_Rain_72h;
     case 'g': return TEXT_Signal;

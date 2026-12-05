@@ -109,7 +109,7 @@ const char durationSelect[][10] = {
 #define TEXT_Power_factor             "Power factor"
 #define TEXT_Valve                    "Valve"
 #define TEXT_Text                     "Text"
-#define TEXT_Rain_reset               "Rain reset"
+#define TEXT_Output                   "Output"
 #define TEXT_text                     "text"
 #define TEXT_wind_speed               "wind_speed"
 #define TEXT_wind_direction           "wind_direction"
