@@ -108,6 +108,32 @@ void pushToMqtt(mqttPubType_t type, uint8_t number, mqttPubFunction_t function) 
     pushToLogText("FM"); // MQTT queue is full
   }
 }
+/*
+ * MQTT publish of a text value received from a node ('T' packet)
+ * Copies up to MQTT_TEXT_SIZE-1 characters. Safe to call from the radio thread.
+ */
+void pushToMqttText(uint8_t number, const char *text, uint8_t len) {
+
+  mqttPubEvent_t *outMsg = chPoolAlloc(&mqtt_pub_pool);
+
+  if (outMsg != NULL) {
+    if (len > (MQTT_TEXT_SIZE - 1)) len = MQTT_TEXT_SIZE - 1;
+    outMsg->type = typeSensor;
+    outMsg->number = number;
+    outMsg->function = functionText;
+    outMsg->extra = 0;
+    memcpy(outMsg->text, text, len);
+    outMsg->text[len] = 0;
+
+    msg_t msg = chMBPostTimeout(&mqtt_pub_mb, (msg_t)outMsg, TIME_IMMEDIATE);
+    if (msg != MSG_OK) {
+      chPoolFree(&mqtt_pub_pool, outMsg);   // mailbox full, drop the message
+    }
+  } else {
+    chprintf(console, "MQTT Pub pool full!\r\n");
+    pushToLogText("FM"); // MQTT queue is full
+  }
+}
 // for MQTT HAD
 void pushToMqttHAD(mqttPubType_t type, uint8_t number, mqttPubFunction_t function, uint8_t extra) {
 
@@ -751,6 +777,18 @@ const char *getNodeFunctionString(const char function) {
     case 'X': return TEXT_TX_Power;
     case 'G': return TEXT_Gas;
     case 'I': return TEXT_Illumination;
+    case 'w': return TEXT_Wind_speed;
+    case 'd': return TEXT_Wind_direction;
+    case 'r': return TEXT_Rain;
+    case 'c': return TEXT_Current;
+    case 'q': return TEXT_Frequency;
+    case 'o': return TEXT_Power_factor;
+    case 'v': return TEXT_Valve;
+    case 'x': return TEXT_Text;
+    case 'z': return TEXT_Rain_reset;
+    case 'k': return TEXT_Rain_24h;
+    case 'l': return TEXT_Rain_72h;
+    case 'g': return TEXT_Signal;
     default : return TEXT_Undefined;
   }
 }
@@ -767,7 +805,16 @@ const char *getNodeFunctionHAClass(const char function) {
     case 'V':
     case 'B': return TEXT_voltage;
     case 'I': return TEXT_illuminance;
-    default : return "";
+    case 'w': return TEXT_wind_speed;
+    case 'd': return TEXT_wind_direction;
+    case 'r':
+    case 'k':
+    case 'l': return TEXT_precipitation;
+    case 'g': return TEXT_signal_strength;
+    case 'c': return TEXT_current;
+    case 'q': return TEXT_frequency;
+    case 'o': return TEXT_power_factor;
+    default : return "";   // 'v' (valve) is a switch, not a sensor class
   }
 }
 /*
@@ -784,7 +831,28 @@ const char *getNodeFunctionHAClassUnit(const char function) {
     case 'V':
     case 'B': return "V";
     case 'I': return "lx";
+    case 'w': return "m/s";
+    case 'd': return "°";
+    case 'r':
+    case 'k':
+    case 'l': return "mm";
+    case 'g': return "dBm";
+    case 'c': return "A";
+    case 'q': return "Hz";
+    case 'o': return "%";
     default : return "";
+  }
+}
+/*
+ * Print node function Home Assistant state class (measurement, total_increasing, ...)
+ * Totals (energy, rain) use total_increasing so HA keeps long-term statistics.
+ */
+const char *getNodeFunctionHAStateClass(const char function) {
+  switch(function){
+    case 'e':
+    case 'r': return TEXT_total_increasing;
+    case 'd': return TEXT_measurement_angle;
+    default : return TEXT_measurement;
   }
 }
 /*

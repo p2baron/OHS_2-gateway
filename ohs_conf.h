@@ -22,7 +22,7 @@
 #define OHS_NAME         "OHS"
 #define OHS_MAJOR        2
 #define OHS_MINOR        0
-#define OHS_MOD          1
+#define OHS_MOD          2
 
 #define BACKUP_SRAM_SIZE 0x1000 // 4kB SRAM size
 
@@ -364,7 +364,8 @@ typedef enum {
   functionState = 0,
   functionValue,
   functionName,
-  functionHAD
+  functionHAD,
+  functionText
 } mqttPubFunction_t;
 
 // time_t conversion
@@ -443,6 +444,11 @@ typedef struct {
   float   value;    // = 0.0;
 } triggerEvent_t;
 
+// Text from nodes: 'T' packet carries up to 55 characters, plus terminator
+#define MQTT_TEXT_SIZE 56
+// Function code of a text sensor (node sends 'T' packets for it)
+#define FUNCTION_TEXT 'x'
+
 // MQTT Pub events
 #define MQTT_PUB_FIFO_SIZE 20 // To accommodate various sources like zones, groups, sensors
 typedef struct {
@@ -450,6 +456,7 @@ typedef struct {
   uint8_t number;             // index
   mqttPubFunction_t function; // Name, Value, State, Arm state
   uint8_t extra;              // Extra values
+  char text[MQTT_TEXT_SIZE];  // functionText only: the text value
 } mqttPubEvent_t;
 
 // MQTT Sub events

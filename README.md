@@ -8,11 +8,30 @@ ChibiOS-RT.
 This is a fork of [vysocan/OHS_2-gateway](https://github.com/vysocan/OHS_2-gateway)
 (see https://openhomesecurity.blogspot.com/ for the original project), extended
 with fingerprint-reader support and a number of protocol fixes. Current version:
-**2.0.1**.
+**2.0.2**.
 
 The companion fingerprint-reader node firmware lives at
 [p2baron/OHS_2-STM32_node_1_0_RS485_Finger](https://github.com/p2baron/OHS_2-STM32_node_1_0_RS485_Finger) —
 this gateway is the counterpart that drives it; you need both.
+
+### Changes in 2.0.2
+
+Weather station node support (node firmware: `OHS_2-STM32_node_weather`):
+
+- **New sensor functions** (all show in MQTT and Home Assistant with units):
+  `w` wind speed (m/s), `d` wind direction (°, whole numbers), `r` rain total
+  (mm, `total_increasing`), `k` rain 24h and `l` rain 72h (mm, rolling totals
+  calculated on the node), `g` signal strength (dBm, `signal_strength`).
+- **Rain reset button**: function `z`, type `I`. Press it in Home Assistant to
+  reset the station's rain counter; the node writes the reset to the station.
+- **Whole-number display** for illuminance and wind direction in Home Assistant.
+- **Text sensor** (`x`, from `T` packets) is kept for nodes that send status text.
+- **Node settings persist**: when a node re-registers (after a reboot or a
+  reset), the gateway keeps its own group and name and sends them back to the
+  node if they differ, so changes made on the Nodes page are no longer lost.
+
+Valve (type `I`, function `v`) is published as a Home Assistant switch; the node
+side for valves is not in this release.
 
 ### Differences from upstream
 

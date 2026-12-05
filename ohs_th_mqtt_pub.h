@@ -273,8 +273,84 @@ static void handleMqttPubSensor(mqttPubEvent_t *inMsg, char *topic,
       chsnprintf(payload, payloadSize, "%s", node[inMsg->number].name);
       break;
 
+    case functionText:
+      // Text from a node ('T' packet): topic .../text, payload is the text
+      strncat (topic, TEXT_text,
+          LWIP_MIN (strlen (TEXT_text), (topicSize - strlen (topic) - 1)));
+      chsnprintf(payload, payloadSize, "%s", inMsg->text);
+      break;
+
     case functionHAD: {
       *retain = 1;
+      // Rain reset button (type 'I', function 'z'): HA button, press sends 1.
+      // Command goes to OHS/set/sensor/<addr>/value (handled by MqttSubThread).
+      if ((node[inMsg->number].type == 'I') && (node[inMsg->number].function == 'z')) {
+        char addr = (node[inMsg->number].address < RADIO_UNIT_OFFSET) ? 'W' : 'R';
+        uint8_t addrNum = (node[inMsg->number].address < RADIO_UNIT_OFFSET) ?
+            node[inMsg->number].address : (node[inMsg->number].address - RADIO_UNIT_OFFSET);
+        // topic: homeassistant/button/{UID}-W|R{addr}:I:z:{number}/config
+        chsnprintf(topic, topicSize, "%sbutton/%s-%c%u%c%c%u/%s",
+            MQTT_HAD_MAIN_TOPIC, mqttHadUid, addr, addrNum,
+            node[inMsg->number].type, node[inMsg->number].function,
+            node[inMsg->number].number, MQTT_HAD_CONFIG_TOPIC);
+
+        if (inMsg->extra) {
+          chsnprintf(payload, payloadSize,
+              "{\"name\":\"%s\","
+                "\"uniq_id\":\"%s-%c%u%c%c%u\","
+                "\"command_topic\":\"%s%s%s/%c:%u:%c:%c:%u/%s\","
+                "\"payload_press\":\"1\","
+                "\"dev\":{\"ids\":\"%s\"}"
+              "}",
+              node[inMsg->number].name,
+              mqttHadUid, addr, addrNum,
+              node[inMsg->number].type, node[inMsg->number].function, node[inMsg->number].number,
+              MQTT_MAIN_TOPIC, MQTT_SET_TOPIC, TEXT_sensor, addr, addrNum,
+              node[inMsg->number].type, node[inMsg->number].function, node[inMsg->number].number, TEXT_value,
+              mqttHadUid);
+        } else {
+          chsnprintf(payload, payloadSize, ""); // Empty to remove
+        }
+        break;
+      }
+
+      // Output valve (type 'I', function 'v'): HA switch.
+      // Command goes to OHS/set/sensor/<addr>/value (handled by MqttSubThread),
+      // state comes from OHS/sensor/<addr>/value.
+      if ((node[inMsg->number].type == 'I') && (node[inMsg->number].function == 'v')) {
+        char addr = (node[inMsg->number].address < RADIO_UNIT_OFFSET) ? 'W' : 'R';
+        uint8_t addrNum = (node[inMsg->number].address < RADIO_UNIT_OFFSET) ?
+            node[inMsg->number].address : (node[inMsg->number].address - RADIO_UNIT_OFFSET);
+        // topic: homeassistant/switch/{UID}-W|R{addr}:I:v:{number}/config
+        chsnprintf(topic, topicSize, "%sswitch/%s-%c%u%c%c%u/%s",
+            MQTT_HAD_MAIN_TOPIC, mqttHadUid, addr, addrNum,
+            node[inMsg->number].type, node[inMsg->number].function,
+            node[inMsg->number].number, MQTT_HAD_CONFIG_TOPIC);
+
+        if (inMsg->extra) {
+          chsnprintf(payload, payloadSize,
+              "{\"name\":\"%s: %s\","
+                "\"uniq_id\":\"%s-%c%u%c%c%u\","
+                "\"command_topic\":\"%s%s%s/%c:%u:%c:%c:%u/%s\","
+                "\"payload_on\":\"1\",\"payload_off\":\"0\","
+                "\"state_topic\":\"%s%s/%c:%u:%c:%c:%u/%s\","
+                "\"value_template\":\"{{ 'ON' if value | float(0) > 0.5 else 'OFF' }}\","
+                "\"dev\":{\"ids\":\"%s\"}"
+              "}",
+              TEXT_Valve, node[inMsg->number].name,
+              mqttHadUid, addr, addrNum,
+              node[inMsg->number].type, node[inMsg->number].function, node[inMsg->number].number,
+              MQTT_MAIN_TOPIC, MQTT_SET_TOPIC, TEXT_sensor, addr, addrNum,
+              node[inMsg->number].type, node[inMsg->number].function, node[inMsg->number].number, TEXT_value,
+              MQTT_MAIN_TOPIC, TEXT_sensor, addr, addrNum,
+              node[inMsg->number].type, node[inMsg->number].function, node[inMsg->number].number, TEXT_value,
+              mqttHadUid);
+        } else {
+          chsnprintf(payload, payloadSize, ""); // Empty to remove
+        }
+        break;
+      }
+
       // topic: homeassistant/sensor/{UID}-W|R{addr}:{type}:{function}:{number}/config
       chsnprintf(topic, topicSize, "%s%s/%s-%c%u%c%c%u/%s",
           MQTT_HAD_MAIN_TOPIC, TEXT_sensor, mqttHadUid,
@@ -286,6 +362,28 @@ static void handleMqttPubSensor(mqttPubEvent_t *inMsg, char *topic,
           node[inMsg->number].number, MQTT_HAD_CONFIG_TOPIC);
 
       if (inMsg->extra) {
+        if (node[inMsg->number].function == FUNCTION_TEXT) {
+          // Text sensor: no device class or unit, state is the text itself
+          chsnprintf(payload, payloadSize,
+              "{\"name\":\"%s: %s\","
+                "\"uniq_id\":\"%s-%c%u%c%c%u\","
+                "\"stat_t\":\"%s%s/%c:%u:%c:%c:%u/%s\","
+                "\"dev\":{\"ids\":\"%s\"}"
+              "}",
+              TEXT_Sensor, node[inMsg->number].name,
+              mqttHadUid, (node[inMsg->number].address < RADIO_UNIT_OFFSET) ? 'W' : 'R',
+              (node[inMsg->number].address < RADIO_UNIT_OFFSET) ?
+                  node[inMsg->number].address : (node[inMsg->number].address - RADIO_UNIT_OFFSET),
+              node[inMsg->number].type, node[inMsg->number].function, node[inMsg->number].number,
+              MQTT_MAIN_TOPIC, TEXT_sensor,
+              (node[inMsg->number].address < RADIO_UNIT_OFFSET) ? 'W' : 'R',
+              (node[inMsg->number].address < RADIO_UNIT_OFFSET) ?
+                  node[inMsg->number].address : (node[inMsg->number].address - RADIO_UNIT_OFFSET),
+              node[inMsg->number].type, node[inMsg->number].function, node[inMsg->number].number,
+              TEXT_text,
+              mqttHadUid);
+          break;
+        }
         if (getNodeFunctionHAClass (node[inMsg->number].function)[0] == '\0') {
           // Unsupported function for sensor HA auto discovery
           chsnprintf (payload, payloadSize, "");
@@ -297,8 +395,10 @@ static void handleMqttPubSensor(mqttPubEvent_t *inMsg, char *topic,
               "\"def_ent_id\":\"%s.%s\","
               "\"uniq_id\":\"%s-%c%u%c%c%u\","
               "\"stat_t\":\"%s%s/%c:%u:%c:%c:%u/%s\","
+              "\"stat_cla\":\"%s\","
               "\"dev_cla\":\"%s\","
               "\"unit_of_meas\":\"%s\","
+              "%s"
               "\"dev\":{\"ids\":\"%s\"}"
             "}",
             TEXT_Sensor, node[inMsg->number].name,
@@ -314,8 +414,12 @@ static void handleMqttPubSensor(mqttPubEvent_t *inMsg, char *topic,
                 node[inMsg->number].address : (node[inMsg->number].address - RADIO_UNIT_OFFSET),
             node[inMsg->number].type, node[inMsg->number].function,
             node[inMsg->number].number, TEXT_value,
+            getNodeFunctionHAStateClass(node[inMsg->number].function),
             getNodeFunctionHAClass(node[inMsg->number].function),
             getNodeFunctionHAClassUnit(node[inMsg->number].function),
+            // Whole numbers for illuminance and wind direction (no decimals in HA)
+            ((node[inMsg->number].function == 'I') || (node[inMsg->number].function == 'd')) ?
+                "\"suggested_display_precision\":0," : "",
             mqttHadUid);
       } else {
         chsnprintf (payload, payloadSize, ""); // Empty to remove

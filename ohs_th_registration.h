@@ -30,13 +30,27 @@ static THD_FUNCTION(RegistrationThread, arg) {
           nodeIndex = getNodeIndex(inMsg->address, inMsg->type, inMsg->function, inMsg->number);
           // Node exists
           if (nodeIndex != DUMMY_NO_VALUE ) {
-            node[nodeIndex].setting = inMsg->setting;
             node[nodeIndex].lastOK  = getTimeUnixSec();
-            memcpy(&node[nodeIndex].name, &inMsg->name, NAME_LENGTH);
+            // The gateway keeps its own setting and name (changed on the Nodes page).
+            // The node's copy is only its default, so if it differs, send ours back
+            // (same 'R' record as Apply) and let the node save it.
+            if ((node[nodeIndex].setting != inMsg->setting) ||
+                (memcmp(node[nodeIndex].name, inMsg->name, NAME_LENGTH) != 0)) {
+              uint8_t regMsg[REG_PACKET_SIZE + 1];
+              regMsg[0] = 'R';
+              regMsg[1] = (uint8_t)node[nodeIndex].type;
+              regMsg[2] = (uint8_t)node[nodeIndex].function;
+              regMsg[3] = node[nodeIndex].number;
+              regMsg[4] = (uint8_t)((node[nodeIndex].setting >> 8) & 0xFF);
+              regMsg[5] = (uint8_t)(node[nodeIndex].setting & 0xFF);
+              memcpy(&regMsg[6], node[nodeIndex].name, NAME_LENGTH);
+              pushNodeData(node[nodeIndex].address, regMsg, REG_PACKET_SIZE + 1,
+                           nodeIndex, 0, NODE_CMD_FLAG_QUEUE);
+              chprintf(console, "Node %d setting/name differs, sent gateway copy\r\n", nodeIndex);
+            }
             // Reset value, 0 or dummy for authentication
             if (node[nodeIndex].function == 'i') node[nodeIndex].value = DUMMY_NO_VALUE;
             else                                 node[nodeIndex].value = 0;
-            memcpy(&node[nodeIndex].name, &inMsg->name, NAME_LENGTH); // node[nodeIndex].name[NAME_LENGTH-1] = 0;
             chprintf(console, "Re-registered as: %d\r\n", nodeIndex);
           } else {
             nodeIndex = getNodeFreeIndex(); // Find empty slot

@@ -136,6 +136,15 @@ static THD_FUNCTION(RadioThread, arg) {
             index += SENSOR_PACKET_SIZE;
           } while (index < rfm69Data.length);
           break;
+        case 'T': // Text value: 'T', function, number, text (up to 55 chars)
+          if (rfm69Data.length >= 3) {
+            uint8_t textIndex = getNodeIndex(rfm69Data.senderId + RADIO_UNIT_OFFSET, 'S',
+                                             (char)rfm69Data.data[1], rfm69Data.data[2]);
+            if ((textIndex != DUMMY_NO_VALUE) && GET_NODE_MQTT(node[textIndex].setting)) {
+              pushToMqttText(textIndex, (const char *)&rfm69Data.data[3], rfm69Data.length - 3);
+            }
+          }
+          break;
         case 'Z': // Zone
           index = 1; // Skip 'Z'
           DBG_RADIO("Zone");

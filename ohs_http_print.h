@@ -126,9 +126,18 @@ void printNodeValue(BaseSequentialStream *chp, const uint8_t index) {
     case 'V':
     case 'B': chprintf(chp, "%.2f V", node[index].value); break;
     case 'G': chprintf(chp, "%.2f ppm", node[index].value); break;
-    case 'I': chprintf(chp, "%.0f lux", node[index].value); break;
+    case 'I': chprintf(chp, "%d lux", (int)node[index].value); break;
     case 'p': chprintf(chp, "%.1f W", node[index].value); break;
     case 'e': chprintf(chp, "%.1f kWh", node[index].value); break;
+    case 'w': chprintf(chp, "%.1f m/s", node[index].value); break;
+    case 'd': chprintf(chp, "%d °", (int)node[index].value); break;
+    case 'r':
+    case 'k':
+    case 'l': chprintf(chp, "%.1f mm", node[index].value); break;
+    case 'g': chprintf(chp, "%d dBm", (int)node[index].value); break;
+    case 'c': chprintf(chp, "%.2f A", node[index].value); break;
+    case 'q': chprintf(chp, "%.2f Hz", node[index].value); break;
+    case 'o': chprintf(chp, "%d %%", (int)node[index].value); break;
     case 'i':
     case 'f':
       // Check if key index is valid
