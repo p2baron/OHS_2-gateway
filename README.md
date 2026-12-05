@@ -38,9 +38,6 @@ Weather station node support (node firmware: `OHS_2-STM32_node_weather`):
   reset), the gateway keeps its own group and name and sends them back to the
   node if they differ, so changes made on the Nodes page are no longer lost.
 
-The legacy valve function `v` is still accepted for type `I` entries; the node
-side for valves is not in this release.
-
 ### Differences from upstream
 
 **Fingerprint (R503) support** — the headline addition. The gateway keeps a
