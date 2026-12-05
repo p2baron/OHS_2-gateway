@@ -22,17 +22,23 @@ Weather station node support (node firmware: `OHS_2-STM32_node_weather`):
   `w` wind speed (m/s), `d` wind direction (°, whole numbers), `r` rain total
   (mm, `total_increasing`), `k` rain 24h and `l` rain 72h (mm, rolling totals
   calculated on the node), `g` signal strength (dBm, `signal_strength`).
-- **Rain reset control**: the gateway publishes a "Rain reset" button in Home
-  Assistant (function `z`, type `I`). A press is sent to the weather node, which
-  writes the reset to the station's rain counter. The gateway only relays the
-  command; the reset itself is done by the node firmware (`OHS_2-STM32_node_weather`).
+- **Outputs** (type `I`, function `y`, named "Output" in Home Assistant): a node
+  registers an output with a name and a default state. Each type `I` entry is
+  published as a Home Assistant switch. The node reports its state to the
+  gateway every cycle (`O` packet), and the gateway forwards on/off commands from
+  Home Assistant to the node (`I` packet). The node decides what "on" does and
+  reports the state back; the gateway does not keep its own copy.
+- **Rain reset** is the first use of an output (`OHS_2-STM32_node_weather`,
+  output 10, default off). Turning it on makes the node write the reset to the
+  station's rain counter, hold for 2 s, and report the output back to off.
+  The gateway itself has no rain-reset logic.
 - **Whole-number display** for illuminance and wind direction in Home Assistant.
 - **Text sensor** (`x`, from `T` packets) is kept for nodes that send status text.
 - **Node settings persist**: when a node re-registers (after a reboot or a
   reset), the gateway keeps its own group and name and sends them back to the
   node if they differ, so changes made on the Nodes page are no longer lost.
 
-Valve (type `I`, function `v`) is published as a Home Assistant switch; the node
+The legacy valve function `v` is still accepted for type `I` entries; the node
 side for valves is not in this release.
 
 ### Differences from upstream
